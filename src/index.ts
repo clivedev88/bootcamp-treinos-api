@@ -3,12 +3,16 @@ dotenv.config();
 
 import Fastify from "fastify";
 import {
+    jsonSchemaTransform,
     serializerCompiler,
     validatorCompiler,
 } from "fastify-type-provider-zod";
 
 import { z } from "zod";
 import { ZodTypeProvider } from "fastify-type-provider-zod";
+
+import swagger from "@fastify/swagger";
+import swaggerUi from "@fastify/swagger-ui";
 
 const app = Fastify({
     logger: true,
@@ -20,6 +24,34 @@ app.setValidatorCompiler(validatorCompiler);
 // app.get("/", async function handler(request, reply) {
 //   return { hello: "world" };
 // });
+
+await app.register(swagger, {
+    openapi: {
+        info: {
+            title: "Bootcamp Treinos API",
+            description: "API for the Bootcamp Treinos project",
+            version: "1.0.0",
+        },
+        servers: [
+            {
+                description: "Localhost",
+                url: "http://localhost:8080",
+            }
+        ],
+    },
+    tramsform: jsonSchemaTransform,
+});
+
+await app.register(swaggerUi, {
+    routePrefix: "/docs",
+    exposeRoute: true,
+    swagger: {
+        tags: {
+            name: "hello",
+        },
+    },
+});
+
 
 app.withTypeProvider<ZodTypeProvider>().route({
     method:"GET",

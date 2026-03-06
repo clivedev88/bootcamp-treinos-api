@@ -13,8 +13,12 @@ import { ZodTypeProvider } from "fastify-type-provider-zod";
 
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
+
+import fastifyApiReference from "@scalar/fastify-api-reference";
+
 import { auth } from "./lib/auth.js";
 import fastifyCors from "@fastify/cors";
+import { tr } from "zod/locales";
 
 const app = Fastify({
   logger: true,
@@ -44,41 +48,51 @@ await app.register(swagger, {
   transform: jsonSchemaTransform,
 });
 
-await app.register(swaggerUi, {
-  routePrefix: "/docs",
-  uiConfig: {
-    docExpansion: "list",
-    deepLinking: false,
-  },
-  staticCSP: true,
-  transformStaticCSP: (header) => header,
-  transformSpecification: (swaggerObject, request, reply) => {
-    return swaggerObject;
-  },
-  transformSpecificationClone: true,
-});
+// await app.register(swaggerUi, {
+//   routePrefix: "/docs",
+//   uiConfig: {
+//     docExpansion: "list",
+//     deepLinking: false,
+//   },
+//   staticCSP: true,
+//   transformStaticCSP: (header) => header,
+//   transformSpecification: (swaggerObject, request, reply) => {
+//     return swaggerObject;
+//   },
+//   transformSpecificationClone: true,
+// });
 
 await app.register(fastifyCors, {
   origin:["http://localhost:3000"],
   credentials:true,
 });
 
+await app.register(fastifyApiReference, {
+  routePrefix: "/docs",
+  configuration: {
+    sources: [
+      {
+        title: "Bootcamo Treinos API",
+        slug:"bootcamp-treinos-api",
+        url:"/swagger.json",
+      },
+      {
+        title: "Auth API",
+        slug:"auth-api",
+        url:"/api/auth/open-api/generate-schema",
+      },
+    ]
+  }
+})
+
 app.withTypeProvider<ZodTypeProvider>().route({
   method: "GET",
-  url: "/",
+  url: "/swagger.json",
   schema: {
-    description: "Hello World",
-    tags: ["hello"],
-    response: {
-      200: z.object({
-        message: z.string(),
-      }),
-    },
+    hide: true,
   },
-  handler: () => {
-    return {
-      message: "Hello World",
-    };
+  handler: async () => {
+    return app.swagger();
   },
 });
 
